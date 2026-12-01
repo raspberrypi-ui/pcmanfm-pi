@@ -1,3 +1,9 @@
+pcmanfm-pi (1.13) trixie; urgency=medium
+
+  ! Improve directory resolution when run with sudo 
+
+ -- Simon Long <simon@raspberrypi.com>  Tue, 01 Dec 2026 12:01:22 +0000
+
 pcmanfm-pi (1.12) trixie; urgency=medium
 
   * Fix sudo indicator icon and access to menu cache
