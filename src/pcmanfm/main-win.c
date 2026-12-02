@@ -316,9 +316,9 @@ static void update_view_menu(FmMainWin* win)
         gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act), fm_standard_view_get_thumbs(FM_STANDARD_VIEW(fv)));
         /* a component is only shown if the side pane itself is not hidden */
         shown = !(app_config->side_pane_mode & FM_SP_HIDE);
-        act = gtk_ui_manager_get_action(win->ui, "/menubar/ViewMenu/ShowPlaces");
+        act = gtk_ui_manager_get_action(win->ui, "/ShowPlaces");
         gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act), shown && (app_config->side_pane_mode & FM_SP_PLACES));
-        act = gtk_ui_manager_get_action(win->ui, "/menubar/ViewMenu/ShowDirTree");
+        act = gtk_ui_manager_get_action(win->ui, "/ShowDirTree");
         gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act), shown && (app_config->side_pane_mode & FM_SP_DIR_TREE));
     }
     else
@@ -1830,6 +1830,8 @@ FmMainWin* fm_main_win_add_win(FmMainWin* win, FmPath* path)
     {
     gtk_widget_set_visible(GTK_WIDGET(win->location), TRUE);
     gtk_widget_set_visible(GTK_WIDGET(win->path_bar), FALSE);
+    act = gtk_ui_manager_get_action(win->ui, "/ShowStatusC");
+    gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act), app_config->show_statusbar);
     }
     return win;
 }

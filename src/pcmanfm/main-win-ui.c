@@ -190,9 +190,6 @@ static const char main_menu_cutdown_xml[] =
     "<separator/>"
     "<menuitem action='Fullscreen' />"
     "<separator/>"
-    "<menuitem action='ShowPlaces'/>"
-    "<menuitem action='ShowDirTree'/>"
-    "<separator/>"
     "<menuitem action='TogIconView'/>"
     "<menuitem action='TogListView'/>"
     "<separator/>"
@@ -234,7 +231,7 @@ static const char main_menu_cutdown_xml[] =
     "<separator/>"
     "<menuitem action='Term'/>"
     "<menuitem action='Launch'/>"
-    "<menuitem action='AddBookmark'/>"
+    "<menuitem action='AddBookmarkC'/>"
     /* "<menuitem action='AsRoot'/>" */
   "</menu>"
 "</menubar>"
@@ -253,7 +250,10 @@ static const char main_menu_cutdown_xml[] =
 "<accelerator action='Next2'/>"
 "<accelerator action='Reload2'/>"
 "<accelerator action='SizeBigger2'/>"
-"<accelerator action='SizeSmaller2'/>";
+"<accelerator action='SizeSmaller2'/>"
+"<accelerator action='ShowPlaces'/>"
+"<accelerator action='ShowDirTree'/>"
+"<accelerator action='ShowStatusC'/>";
 
 
 /* For actions that are bounced to FmFolderView - check accels for accordance */
@@ -320,6 +320,7 @@ static GtkActionEntry main_win_actions[]=
         {"Go", GTK_STOCK_JUMP_TO, NULL, NULL, N_("Go to the path in the location bar"), G_CALLBACK(on_go)},
     {"BookmarksMenu", NULL, N_("_Bookmarks"), NULL, NULL, NULL},
         {"AddBookmark", GTK_STOCK_ADD, N_("_Add to Bookmarks..."), "<Ctrl>D", N_("Add current folder to bookmarks list"), G_CALLBACK(on_add_bookmark)},
+        {"AddBookmarkC", GTK_STOCK_ADD, N_("_Add to Bookmarks..."), "<Ctrl>B", N_("Add current folder to bookmarks list"), G_CALLBACK(on_add_bookmark)},
     {"ToolMenu", NULL, N_("Too_ls"), NULL, NULL, NULL},
         {"Term", "utilities-terminal", N_("Open Current Folder in _Terminal"), "F4", NULL, G_CALLBACK(on_open_in_terminal)},
         {"Search", GTK_STOCK_FIND, N_("Fin_d Files..."), "<Ctrl><Shift>F", N_("Open search dialog"), G_CALLBACK(on_search)},
@@ -354,10 +355,11 @@ static GtkToggleActionEntry main_win_toggle_actions[]=
     {"ToolbarHome", NULL, N_("Show '_Home' Button"), NULL, NULL, G_CALLBACK(on_toolbar_home), TRUE},
     {"ShowSidePane", NULL, N_("Sho_w Side Pane"), "F9", NULL, G_CALLBACK(on_show_side_pane), TRUE},
     {"ShowStatus", NULL, N_("Show Status B_ar"), "<Ctrl>B", NULL, G_CALLBACK(on_show_status), TRUE},
+    {"ShowStatusC", NULL, N_("Show Status B_ar"), "<Ctrl>S", NULL, G_CALLBACK(on_show_status), TRUE},
     {"DualPane", NULL, N_("_Dual Pane Mode"), "F3", N_("Show two panels with folder views"), G_CALLBACK(on_dual_pane), FALSE},
     {"Fullscreen", NULL, N_("Fullscreen _Mode"), "F11", NULL, G_CALLBACK(on_fullscreen), FALSE},
-    {"ShowPlaces", NULL, N_("Show _Places"), "<Ctrl><Alt>P", NULL, G_CALLBACK(on_show_places), TRUE},
-    {"ShowDirTree", NULL, N_("Show _Directory Tree"), "<Ctrl><Alt>D", NULL, G_CALLBACK(on_show_dirtree), TRUE}
+    {"ShowPlaces", NULL, NULL, "<Ctrl>P", NULL, G_CALLBACK(on_show_places), TRUE},
+    {"ShowDirTree", NULL, NULL, "<Ctrl>D", NULL, G_CALLBACK(on_show_dirtree), TRUE}
 };
 
 static GtkRadioActionEntry main_win_sort_type_actions[]=
