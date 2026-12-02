@@ -93,8 +93,9 @@ static void on_save_per_folder(GtkToggleAction* act, FmMainWin* win);
 static void on_show_side_pane(GtkToggleAction* act, FmMainWin* win);
 static void on_dual_pane(GtkToggleAction* act, FmMainWin* win);
 static void on_show_toolbar(GtkToggleAction *action, FmMainWin *win);
-static void on_show_places (GtkToggleAction* act, FmMainWin* win);
-static void on_show_dirtree (GtkToggleAction* act, FmMainWin* win);
+static void on_show_places (GtkAction* act, FmMainWin* win);
+static void on_show_dirtree (GtkAction* act, FmMainWin* win);
+static void on_show_status_c (GtkAction* act, FmMainWin* win);
 static void on_toolbar_new_win(GtkToggleAction *act, FmMainWin *win);
 static void on_toolbar_new_tab(GtkToggleAction *act, FmMainWin *win);
 static void on_toolbar_nav(GtkToggleAction *act, FmMainWin *win);
@@ -293,7 +294,6 @@ static void update_view_menu(FmMainWin* win)
 {
     GtkAction* act;
     FmFolderView* fv = win->folder_view;
-    gboolean shown;
 
     if (win->in_update)
         return;
@@ -314,12 +314,6 @@ static void update_view_menu(FmMainWin* win)
         if (item) gtk_toggle_tool_button_set_active (GTK_TOGGLE_TOOL_BUTTON(item), TRUE);
         act = gtk_ui_manager_get_action(win->ui, "/menubar/ViewMenu/ShowThumbs");
         gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act), fm_standard_view_get_thumbs(FM_STANDARD_VIEW(fv)));
-        /* a component is only shown if the side pane itself is not hidden */
-        shown = !(app_config->side_pane_mode & FM_SP_HIDE);
-        act = gtk_ui_manager_get_action(win->ui, "/ShowPlaces");
-        gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act), shown && (app_config->side_pane_mode & FM_SP_PLACES));
-        act = gtk_ui_manager_get_action(win->ui, "/ShowDirTree");
-        gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act), shown && (app_config->side_pane_mode & FM_SP_DIR_TREE));
     }
     else
     gtk_radio_action_set_current_value(win->first_view_mode,
@@ -1830,8 +1824,6 @@ FmMainWin* fm_main_win_add_win(FmMainWin* win, FmPath* path)
     {
     gtk_widget_set_visible(GTK_WIDGET(win->location), TRUE);
     gtk_widget_set_visible(GTK_WIDGET(win->path_bar), FALSE);
-    act = gtk_ui_manager_get_action(win->ui, "/ShowStatusC");
-    gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act), app_config->show_statusbar);
     }
     return win;
 }
@@ -2826,54 +2818,53 @@ static void on_show_status(GtkToggleAction *action, FmMainWin *win)
     }
 }
 
-static void on_show_places (GtkToggleAction* act, FmMainWin* win)
+/* show or hide one component of the side pane; hides the pane if nothing is left */
+void fm_main_win_set_side_pane_part (FmMainWin *win, FmSidePaneMode part, gboolean show)
 {
-    FmTabPage* page = win->current_page;
-    if (!page || win->in_update) return; /* ignore menu syncs from update_view_menu */
-    if (gtk_toggle_action_get_active (act))
+    FmTabPage *page = win->current_page;
+    if (!page) return;
+    if (!fm_config->cutdown_menus) return;
+
+    if (show)
     {
-        /* if the pane was hidden, show only this component, not any mode left over */
-        if (app_config->side_pane_mode & FM_SP_HIDE)
-            app_config->side_pane_mode &= ~(FM_SP_HIDE | FM_SP_MODE_MASK);
-        app_config->side_pane_mode |= FM_SP_PLACES;
-        gtk_widget_show_all(GTK_WIDGET(win->side_pane));
-        fm_side_pane_set_mode (page->side_pane, app_config->side_pane_mode & FM_SP_MODE_MASK);
+        app_config->side_pane_mode &= ~FM_SP_HIDE;
+        app_config->side_pane_mode |= part;
+        gtk_widget_show_all (GTK_WIDGET (win->side_pane));
     }
     else
+        app_config->side_pane_mode &= ~part;
+
+    fm_side_pane_set_mode (page->side_pane, app_config->side_pane_mode & FM_SP_MODE_MASK);
+    if ((app_config->side_pane_mode & FM_SP_MODE_MASK) == FM_SP_NONE)
     {
-        app_config->side_pane_mode &= ~FM_SP_PLACES;
-        fm_side_pane_set_mode (page->side_pane, app_config->side_pane_mode & FM_SP_MODE_MASK);
-        if (fm_side_pane_get_mode (page->side_pane) == FM_SP_NONE)
-        {
-            app_config->side_pane_mode |= FM_SP_HIDE;
-            gtk_widget_hide(GTK_WIDGET(win->side_pane));
-        }
+        app_config->side_pane_mode |= FM_SP_HIDE;
+        gtk_widget_hide (GTK_WIDGET (win->side_pane));
     }
     pcmanfm_save_config (FALSE);
 }
 
-static void on_show_dirtree (GtkToggleAction* act, FmMainWin* win)
+static void toggle_side_pane_part (FmMainWin *win, FmSidePaneMode part)
 {
-    FmTabPage* page = win->current_page;
-    if (!page || win->in_update) return; /* ignore menu syncs from update_view_menu */
-    if (gtk_toggle_action_get_active (act))
-    {
-        /* if the pane was hidden, show only this component, not any mode left over */
-        if (app_config->side_pane_mode & FM_SP_HIDE)
-            app_config->side_pane_mode &= ~(FM_SP_HIDE | FM_SP_MODE_MASK);
-        app_config->side_pane_mode |= FM_SP_DIR_TREE;
-        gtk_widget_show_all(GTK_WIDGET(win->side_pane));
-        fm_side_pane_set_mode (page->side_pane, app_config->side_pane_mode & FM_SP_MODE_MASK);
-    }
-    else
-    {
-        app_config->side_pane_mode &= ~FM_SP_DIR_TREE;
-        fm_side_pane_set_mode (page->side_pane, app_config->side_pane_mode & FM_SP_MODE_MASK);
-        if (fm_side_pane_get_mode (page->side_pane) == FM_SP_NONE)
-        {
-            app_config->side_pane_mode |= FM_SP_HIDE;
-            gtk_widget_hide(GTK_WIDGET(win->side_pane));
-        }
-    }
+    gboolean shown;
+    if (!win->current_page) return;
+    shown = gtk_widget_get_visible (GTK_WIDGET (win->side_pane))
+            && (fm_side_pane_get_mode (win->current_page->side_pane) & part);
+    fm_main_win_set_side_pane_part (win, part, !shown);
+}
+
+static void on_show_places (GtkAction *act, FmMainWin *win)
+{
+    toggle_side_pane_part (win, FM_SP_PLACES);
+}
+
+static void on_show_dirtree (GtkAction *act, FmMainWin *win)
+{
+    toggle_side_pane_part (win, FM_SP_DIR_TREE);
+}
+
+static void on_show_status_c (GtkAction *act, FmMainWin *win)
+{
+    app_config->show_statusbar = !app_config->show_statusbar;
+    fm_config_emit_changed (fm_config, "statusbar");
     pcmanfm_save_config (FALSE);
 }

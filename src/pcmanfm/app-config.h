@@ -183,6 +183,7 @@ void fm_app_config_save_config_for_path(FmPath *path, FmSortMode mode,
                                         gboolean show_hidden,
                                         char **columns);
 void fm_app_config_clear_config_for_path(FmPath *path);
+void fm_app_config_fix_side_pane_mode(FmAppConfig *cfg);
 
 void fm_app_config_set_autorun_choice(FmAppConfig *cfg,
                                       const char *content_type,

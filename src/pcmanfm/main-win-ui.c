@@ -334,6 +334,9 @@ static GtkActionEntry main_win_actions[]=
     {"SizeBigger2", NULL, NULL, "<Ctrl>equal", NULL, G_CALLBACK(on_size_increment)},
     {"SizeSmaller2", NULL, NULL, "<Ctrl>minus", NULL, G_CALLBACK(on_size_decrement)},
     {"NewCut", NULL, N_("_New Window"), "<Ctrl>N", N_("Open new file manager window"), G_CALLBACK(on_new_win)},
+    {"ShowPlaces", NULL, NULL, "<Ctrl>P", NULL, G_CALLBACK(on_show_places)},
+    {"ShowDirTree", NULL, NULL, "<Ctrl>D", NULL, G_CALLBACK(on_show_dirtree)},
+    {"ShowStatusC", NULL, NULL, "<Ctrl>S", NULL, G_CALLBACK(on_show_status_c)},
 };
 
 /* main_win_toggle_actions+main_win_mode_actions - see 'ViewMenu' for mnemonics */
@@ -355,11 +358,8 @@ static GtkToggleActionEntry main_win_toggle_actions[]=
     {"ToolbarHome", NULL, N_("Show '_Home' Button"), NULL, NULL, G_CALLBACK(on_toolbar_home), TRUE},
     {"ShowSidePane", NULL, N_("Sho_w Side Pane"), "F9", NULL, G_CALLBACK(on_show_side_pane), TRUE},
     {"ShowStatus", NULL, N_("Show Status B_ar"), "<Ctrl>B", NULL, G_CALLBACK(on_show_status), TRUE},
-    {"ShowStatusC", NULL, N_("Show Status B_ar"), "<Ctrl>S", NULL, G_CALLBACK(on_show_status), TRUE},
     {"DualPane", NULL, N_("_Dual Pane Mode"), "F3", N_("Show two panels with folder views"), G_CALLBACK(on_dual_pane), FALSE},
-    {"Fullscreen", NULL, N_("Fullscreen _Mode"), "F11", NULL, G_CALLBACK(on_fullscreen), FALSE},
-    {"ShowPlaces", NULL, NULL, "<Ctrl>P", NULL, G_CALLBACK(on_show_places), TRUE},
-    {"ShowDirTree", NULL, NULL, "<Ctrl>D", NULL, G_CALLBACK(on_show_dirtree), TRUE}
+    {"Fullscreen", NULL, N_("Fullscreen _Mode"), "F11", NULL, G_CALLBACK(on_fullscreen), FALSE}
 };
 
 static GtkRadioActionEntry main_win_sort_type_actions[]=

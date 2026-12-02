@@ -387,6 +387,25 @@ void fm_app_config_load_desktop_config(GKeyFile *kf, const char *group, FmDeskto
     fm_key_file_get_int(kf, group, "bmargin", &cfg->bmargin);
 }
 
+void fm_app_config_fix_side_pane_mode(FmAppConfig* cfg)
+{
+    int mode = cfg->side_pane_mode & FM_SP_MODE_MASK;
+    int hide = cfg->side_pane_mode & FM_SP_HIDE;
+
+    if (fm_config->cutdown_menus)
+    {
+        /* in cutdown mode, set the hide flag if mode is none */
+        if (hide || mode == FM_SP_NONE)
+            cfg->side_pane_mode = (FmSidePaneMode)FM_SP_HIDE;
+    }
+    else
+    {
+        /* in full mode, fix the two modes which are cutdown-only */
+        if (mode == FM_SP_HYBRID || mode == FM_SP_NONE)
+        cfg->side_pane_mode = (FmSidePaneMode)(FM_SP_PLACES | hide);
+    }
+}
+
 void fm_app_config_load_from_key_file(FmAppConfig* cfg, GKeyFile* kf)
 {
     char *tmp;
@@ -446,14 +465,11 @@ void fm_app_config_load_from_key_file(FmAppConfig* cfg, GKeyFile* kf)
         }
         g_strfreev(tmpv);
     }
-    if (fm_config->cutdown_menus)
-    {
-        if (tmp_int == FM_SP_NONE) cfg->side_pane_mode = FM_SP_HYBRID;
-        else cfg->side_pane_mode = (FmSidePaneMode)tmp_int;
-    }
-    else
-    if ((tmp_int & FM_SP_MODE_MASK) != FM_SP_NONE)
+    if (tmp_int != FM_SP_NONE)
         cfg->side_pane_mode = (FmSidePaneMode)tmp_int;
+    else if (fm_config->cutdown_menus) /* not set - cutdown default is both components */
+        cfg->side_pane_mode = FM_SP_HYBRID;
+    fm_app_config_fix_side_pane_mode(cfg);
 
     /* default values for folder views */
     tmp = g_key_file_get_string(kf, "ui", "view_mode", NULL);
@@ -795,6 +811,7 @@ void fm_app_config_save_profile(FmAppConfig* cfg, const char* name)
         GKeyFile* kf;
         gsize len;
         char *str;
+        const char *sp_name;
 
         kf = g_key_file_new ();
         g_key_file_load_from_file (kf, path, 0, NULL);
@@ -818,7 +835,12 @@ void fm_app_config_save_profile(FmAppConfig* cfg, const char* name)
         g_key_file_set_integer (kf, "ui", "close_on_unmount", cfg->close_on_unmount);
         g_key_file_set_integer (kf, "ui", "focus_previous", cfg->focus_previous);
 
-        str = g_strdup_printf ("%s%s", cfg->side_pane_mode & FM_SP_HIDE ? "hidden;" : "", fm_side_pane_get_mode_name (cfg->side_pane_mode & FM_SP_MODE_MASK));
+        /* no mode name when no component is shown (cutdown mode, hidden) */
+        sp_name = fm_side_pane_get_mode_name (cfg->side_pane_mode & FM_SP_MODE_MASK);
+        if (cfg->side_pane_mode & FM_SP_HIDE)
+            str = sp_name ? g_strconcat ("hidden;", sp_name, NULL) : g_strdup ("hidden");
+        else
+            str = g_strdup (sp_name ? sp_name : "");
         g_key_file_set_string (kf, "ui", "side_pane_mode", str);
         g_free (str);
 

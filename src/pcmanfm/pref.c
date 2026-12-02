@@ -709,52 +709,17 @@ static void on_show_toolbar(GtkToggleButton *act, FmMainWin *win)
 
 static void on_show_places (GtkToggleButton* act, FmMainWin* win)
 {
-    FmTabPage* page = win->current_page;
-    if (!page) return;
-    if (gtk_toggle_button_get_active (act))
-    {
-        app_config->side_pane_mode &= ~FM_SP_HIDE;
-        app_config->side_pane_mode |= FM_SP_PLACES;
-        gtk_widget_show_all(GTK_WIDGET(win->side_pane));
-        fm_side_pane_set_mode (page->side_pane, app_config->side_pane_mode);
-        gtk_widget_set_sensitive (places_box, TRUE);
-    }
-    else
-    {
-        app_config->side_pane_mode &= ~FM_SP_PLACES;
-        fm_side_pane_set_mode (page->side_pane, app_config->side_pane_mode);
-        if (fm_side_pane_get_mode (page->side_pane) == FM_SP_NONE)
-        {
-            app_config->side_pane_mode |= FM_SP_HIDE;
-            gtk_widget_hide(GTK_WIDGET(win->side_pane));
-        }
-        gtk_widget_set_sensitive (places_box, FALSE);
-    }
-    pcmanfm_save_config (FALSE);
+    gboolean active = gtk_toggle_button_get_active (act);
+
+    fm_main_win_set_side_pane_part (win, FM_SP_PLACES, active);
+    gtk_widget_set_sensitive (places_box, active);
 }
 
 static void on_show_dirtree (GtkToggleButton* act, FmMainWin* win)
 {
-    FmTabPage* page = win->current_page;
-    if (!page) return;
-    if (gtk_toggle_button_get_active (act))
-    {
-        app_config->side_pane_mode &= ~FM_SP_HIDE;
-        app_config->side_pane_mode |= FM_SP_DIR_TREE;
-        gtk_widget_show_all(GTK_WIDGET(win->side_pane));
-        fm_side_pane_set_mode (page->side_pane, app_config->side_pane_mode);
-    }
-    else
-    {
-        app_config->side_pane_mode &= ~FM_SP_DIR_TREE;
-        fm_side_pane_set_mode (page->side_pane, app_config->side_pane_mode);
-        if (fm_side_pane_get_mode (page->side_pane) == FM_SP_NONE)
-        {
-            app_config->side_pane_mode |= FM_SP_HIDE;
-            gtk_widget_hide(GTK_WIDGET(win->side_pane));
-        }
-    }
-    pcmanfm_save_config (FALSE);
+    gboolean active = gtk_toggle_button_get_active (act);
+
+    fm_main_win_set_side_pane_part (win, FM_SP_DIR_TREE, active);
 }
 
 static inline void update_sort_type_for_page(FmTabPage *page, FmFolderView *fv, FmSortMode mode)
@@ -818,11 +783,7 @@ static void on_sort_ignore_case(GtkToggleButton* act, FmMainWin* win)
 
 static void cutdown_changed (FmConfig *conf, gpointer user_data)
 {
-    if (conf->cutdown_menus) return;
-
-    int mode = app_config->side_pane_mode & FM_SP_MODE_MASK;
-    if (mode == FM_SP_HYBRID || mode == FM_SP_NONE)
-        app_config->side_pane_mode = FM_SP_PLACES | (app_config->side_pane_mode & FM_SP_HIDE);
+    fm_app_config_fix_side_pane_mode (app_config);
 }
 
 void fm_edit_preference( GtkWindow* parent, int page )
