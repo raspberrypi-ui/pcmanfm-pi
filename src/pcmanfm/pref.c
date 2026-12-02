@@ -818,9 +818,11 @@ static void on_sort_ignore_case(GtkToggleButton* act, FmMainWin* win)
 
 static void cutdown_changed (FmConfig *conf, gpointer user_data)
 {
-    if (!conf->cutdown_menus)
-        if (app_config->side_pane_mode & FM_SP_HYBRID)
-            app_config->side_pane_mode &= ~FM_SP_DIR_TREE;
+    if (conf->cutdown_menus) return;
+
+    int mode = app_config->side_pane_mode & FM_SP_MODE_MASK;
+    if (mode == FM_SP_HYBRID || mode == FM_SP_NONE)
+        app_config->side_pane_mode = FM_SP_PLACES | (app_config->side_pane_mode & FM_SP_HIDE);
 }
 
 void fm_edit_preference( GtkWindow* parent, int page )
