@@ -155,38 +155,38 @@ static void on_file_info_job_finished(FmFileInfoJob* job, gpointer user_data)
     if(fm_file_info_list_is_empty(job->file_infos))
         goto finished;
 
-        do {
-            item = NULL;
-            gtk_tree_model_get(GTK_TREE_MODEL(model), &it, FM_PLACES_MODEL_COL_INFO, &item, -1);
-            if( item && item->fi && (path = fm_file_info_get_path(item->fi)) )
+    do {
+        item = NULL;
+        gtk_tree_model_get(GTK_TREE_MODEL(model), &it, FM_PLACES_MODEL_COL_INFO, &item, -1);
+        if( item && item->fi && (path = fm_file_info_get_path(item->fi)) )
+        {
+            for(l = fm_file_info_list_peek_head_link(job->file_infos); l; l = l->next )
             {
-                for(l = fm_file_info_list_peek_head_link(job->file_infos); l; l = l->next )
+                fi = FM_FILE_INFO(l->data);
+                if(fm_path_equal(path, fm_file_info_get_path(fi)))
                 {
-                    fi = FM_FILE_INFO(l->data);
-                    if(fm_path_equal(path, fm_file_info_get_path(fi)))
+                    fm_file_info_unref(item->fi);
+                    item->fi = fm_file_info_ref(fi);
+                    /* only update the icon if the item is not a volume or mount. */
+                    if(item->type == FM_PLACES_ITEM_PATH && !fm_path_equal (path, fm_path_get_root()))
                     {
-                        fm_file_info_unref(item->fi);
-                        item->fi = fm_file_info_ref(fi);
-                        /* only update the icon if the item is not a volume or mount. */
-                        if(item->type == FM_PLACES_ITEM_PATH && !fm_path_equal (path, fm_path_get_root()))
+                        icon = fm_file_info_get_icon(fi);
+                        /* replace the icon with updated data */
+                        if(icon && icon != item->icon)
                         {
-                            icon = fm_file_info_get_icon(fi);
-                            /* replace the icon with updated data */
-                            if(icon && icon != item->icon)
-                            {
-                                g_object_unref(item->icon);
-                                item->icon = g_object_ref(icon);
-                                pix = fm_pixbuf_from_icon(icon, fm_config->pane_icon_size, gtk_widget_get_scale_factor (model->view));
-                                gtk_list_store_set(GTK_LIST_STORE(model), &it,
-                                                   FM_PLACES_MODEL_COL_ICON, pix, -1);
-                                g_object_unref(pix);
-                            }
+                            g_object_unref(item->icon);
+                            item->icon = g_object_ref(icon);
+                            pix = fm_pixbuf_from_icon(icon, fm_config->pane_icon_size, gtk_widget_get_scale_factor (model->view));
+                            gtk_list_store_set(GTK_LIST_STORE(model), &it,
+                                               FM_PLACES_MODEL_COL_ICON, pix, -1);
+                            g_object_unref(pix);
                         }
-                        break;
                     }
+                    break;
                 }
             }
-        }while(gtk_tree_model_iter_next(GTK_TREE_MODEL(model), &it));
+        }
+    }while(gtk_tree_model_iter_next(GTK_TREE_MODEL(model), &it));
 finished:
     g_object_unref(job);
 }
