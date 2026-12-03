@@ -110,11 +110,6 @@ static void fm_bookmarks_finalize(GObject *object)
 }
 
 
-static inline char *get_legacy_bookmarks_file(void)
-{
-    return g_build_filename(fm_get_real_home_dir(), ".gtk-bookmarks", NULL);
-}
-
 static inline char *get_new_bookmarks_file(void)
 {
     return g_build_filename(fm_get_real_config_dir(), "gtk-3.0", "bookmarks", NULL);
@@ -180,20 +175,11 @@ static GList* load_bookmarks(GFile *file)
 
 static void fm_bookmarks_init(FmBookmarks *self)
 {
-    /* trying the XDG-3.0 first and use it if it exists */
     char* fpath = get_new_bookmarks_file();
 
     self->file = g_file_new_for_path(fpath);
     g_free(fpath);
     self->items = load_bookmarks(self->file);
-    if (!self->items) /* not found, use legacy file */
-    {
-        g_object_unref(self->file);
-        fpath = get_legacy_bookmarks_file();
-        self->file = g_file_new_for_path(fpath);
-        g_free(fpath);
-        self->items = load_bookmarks(self->file);
-    }
     self->mon = g_file_monitor_file(self->file, 0, NULL, NULL);
     if (self->mon)
         g_signal_connect(self->mon, "changed", G_CALLBACK(on_changed), self);
@@ -334,6 +320,16 @@ static gboolean save_bookmarks(FmBookmarks* bookmarks)
     }
     idle_handler = 0;
     G_UNLOCK(bookmarks);
+
+    /* the GTK 3 config folder may not exist yet on a new account */
+    {
+        char *fpath = g_file_get_path(bookmarks->file);
+        char *dir = g_path_get_dirname(fpath);
+        if (g_mkdir_with_parents(dir, 0700) == 0)
+            fm_restore_real_owner(dir);
+        g_free(dir);
+        g_free(fpath);
+    }
 
     if (!g_file_replace_contents(bookmarks->file, buf->str, buf->len, NULL,
                                  FALSE, 0, NULL, NULL, &err))
