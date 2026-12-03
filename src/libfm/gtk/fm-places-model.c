@@ -1315,6 +1315,9 @@ void fm_places_model_do_init (FmPlacesModel *self)
  */
 GtkTreePath* fm_places_model_get_separator_path(FmPlacesModel* model)
 {
+    /* there is briefly no separator while the model is being reloaded */
+    if (!model->separator)
+        return NULL;
     return gtk_tree_row_reference_get_path(model->separator);
 }
 

@@ -408,6 +408,36 @@ static void init_dir_tree(FmSidePane* sp)
  *
  * Since: 0.1.12
  */
+/* In hybrid mode the places view is sized to its rows, so with no bookmarks the
+ * bookmark separator is the last row and sits directly above the 1px gap that
+ * divides the places from the tree, giving a double line. Drop the gap while
+ * the separator is last, so the separator itself acts as the divider. */
+static void update_hybrid_spacing(GtkTreeModel *model, FmSidePane *sp)
+{
+    GtkTreePath *tp = fm_places_model_get_separator_path(FM_PLACES_MODEL(model));
+    GtkTreeIter it;
+    gboolean sep_last = TRUE;
+
+    if (tp)
+    {
+        if (gtk_tree_model_get_iter(model, &it, tp))
+            sep_last = !gtk_tree_model_iter_next(model, &it);
+        gtk_tree_path_free(tp);
+    }
+    gtk_box_set_spacing(GTK_BOX(sp), sep_last ? 0 : 1);
+}
+
+static void on_places_row_inserted(GtkTreeModel *model, GtkTreePath *tp,
+                                   GtkTreeIter *it, FmSidePane *sp)
+{
+    update_hybrid_spacing(model, sp);
+}
+
+static void on_places_row_deleted(GtkTreeModel *model, GtkTreePath *tp, FmSidePane *sp)
+{
+    update_hybrid_spacing(model, sp);
+}
+
 void fm_side_pane_set_mode(FmSidePane* sp, FmSidePaneMode mode)
 {
     if(mode == sp->mode)
@@ -451,6 +481,11 @@ void fm_side_pane_set_mode(FmSidePane* sp, FmSidePaneMode mode)
         fm_places_model_set_view (places_model, GTK_WIDGET (sp->view2));
         fm_places_model_do_init (places_model);
         fm_places_model_update_icons (places_model);
+        g_signal_connect_object (places_model, "row-inserted",
+                                 G_CALLBACK (on_places_row_inserted), sp, 0);
+        g_signal_connect_object (places_model, "row-deleted",
+                                 G_CALLBACK (on_places_row_deleted), sp, 0);
+        update_hybrid_spacing (GTK_TREE_MODEL (places_model), sp);
         gtk_tree_view_set_model (GTK_TREE_VIEW (sp->view2), GTK_TREE_MODEL (places_model));
         g_object_unref (places_model);
 
