@@ -222,7 +222,6 @@ static void fm_side_pane_init(FmSidePane *sp)
     gtk_scrolled_window_set_shadow_type((GtkScrolledWindow*)sp->scroll, GTK_SHADOW_IN);
 
     if (!fm_config->cutdown_menus) gtk_box_pack_start(GTK_BOX(sp), sp->title_bar, FALSE, TRUE, 0);
-    else gtk_box_set_spacing (GTK_BOX (sp), 1);
     gtk_box_pack_start(GTK_BOX(sp), sp->scroll, TRUE, TRUE, 0);
     gtk_widget_show_all(GTK_WIDGET(sp));
 }
@@ -399,6 +398,43 @@ static void init_dir_tree(FmSidePane* sp)
     g_object_unref(dir_tree_model);
 }
 
+/* In cutdown mode, close off the bottom of the places list with a single line.
+ * When there are no bookmarks the bookmark separator row is last and already
+ * draws it; otherwise draw one on the bottom pixel of the last row. Drawing
+ * inside the row matters in hybrid mode, where the view is exactly as tall as
+ * its rows. This line also divides the places from the tree in hybrid mode. */
+static gboolean on_places_draw(GtkWidget *view, cairo_t *cr, FmSidePane *sp)
+{
+    GtkTreeModel *model = gtk_tree_view_get_model(GTK_TREE_VIEW(view));
+    GtkTreeIter it;
+    GtkTreePath *tp;
+    GdkRectangle rect;
+    GtkStyleContext *ctx;
+    int n, x, y;
+
+    if (!model || (n = gtk_tree_model_iter_n_children(model, NULL)) == 0)
+        return FALSE;
+    if (!gtk_tree_model_iter_nth_child(model, &it, NULL, n - 1))
+        return FALSE;
+    /* if the last row is the separator, it already draws the line */
+    if (fm_places_model_iter_is_separator(FM_PLACES_MODEL(model), &it))
+        return FALSE;
+
+    tp = gtk_tree_path_new_from_indices(n - 1, -1);
+    gtk_tree_view_get_background_area(GTK_TREE_VIEW(view), tp, NULL, &rect);
+    gtk_tree_path_free(tp);
+    gtk_tree_view_convert_bin_window_to_widget_coords(GTK_TREE_VIEW(view),
+                                                      rect.x, rect.y + rect.height - 1, &x, &y);
+
+    /* draw it the way GTK draws separator rows, so the theme styles both alike */
+    ctx = gtk_widget_get_style_context(view);
+    gtk_style_context_save(ctx);
+    gtk_style_context_add_class(ctx, GTK_STYLE_CLASS_SEPARATOR);
+    gtk_render_line(ctx, cr, 0, y, gtk_widget_get_allocated_width(view), y);
+    gtk_style_context_restore(ctx);
+    return FALSE;
+}
+
 /**
  * fm_side_pane_set_mode
  * @sp: a widget to apply
@@ -408,36 +444,6 @@ static void init_dir_tree(FmSidePane* sp)
  *
  * Since: 0.1.12
  */
-/* In hybrid mode the places view is sized to its rows, so with no bookmarks the
- * bookmark separator is the last row and sits directly above the 1px gap that
- * divides the places from the tree, giving a double line. Drop the gap while
- * the separator is last, so the separator itself acts as the divider. */
-static void update_hybrid_spacing(GtkTreeModel *model, FmSidePane *sp)
-{
-    GtkTreePath *tp = fm_places_model_get_separator_path(FM_PLACES_MODEL(model));
-    GtkTreeIter it;
-    gboolean sep_last = TRUE;
-
-    if (tp)
-    {
-        if (gtk_tree_model_get_iter(model, &it, tp))
-            sep_last = !gtk_tree_model_iter_next(model, &it);
-        gtk_tree_path_free(tp);
-    }
-    gtk_box_set_spacing(GTK_BOX(sp), sep_last ? 0 : 1);
-}
-
-static void on_places_row_inserted(GtkTreeModel *model, GtkTreePath *tp,
-                                   GtkTreeIter *it, FmSidePane *sp)
-{
-    update_hybrid_spacing(model, sp);
-}
-
-static void on_places_row_deleted(GtkTreeModel *model, GtkTreePath *tp, FmSidePane *sp)
-{
-    update_hybrid_spacing(model, sp);
-}
-
 void fm_side_pane_set_mode(FmSidePane* sp, FmSidePaneMode mode)
 {
     if(mode == sp->mode)
@@ -481,16 +487,12 @@ void fm_side_pane_set_mode(FmSidePane* sp, FmSidePaneMode mode)
         fm_places_model_set_view (places_model, GTK_WIDGET (sp->view2));
         fm_places_model_do_init (places_model);
         fm_places_model_update_icons (places_model);
-        g_signal_connect_object (places_model, "row-inserted",
-                                 G_CALLBACK (on_places_row_inserted), sp, 0);
-        g_signal_connect_object (places_model, "row-deleted",
-                                 G_CALLBACK (on_places_row_deleted), sp, 0);
-        update_hybrid_spacing (GTK_TREE_MODEL (places_model), sp);
         gtk_tree_view_set_model (GTK_TREE_VIEW (sp->view2), GTK_TREE_MODEL (places_model));
         g_object_unref (places_model);
 
         fm_places_view_chdir (FM_PLACES_VIEW (sp->view2), sp->cwd);
         g_signal_connect (sp->view2, "chdir", G_CALLBACK (on_places_chdir), sp);
+        g_signal_connect_after (sp->view2, "draw", G_CALLBACK (on_places_draw), sp);
         if (sp->update_popup)
             g_signal_connect (sp->view2, "item-popup", G_CALLBACK (on_item_popup), sp);
 
@@ -529,6 +531,8 @@ void fm_side_pane_set_mode(FmSidePane* sp, FmSidePaneMode mode)
                 GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
 
         g_signal_connect(sp->view, "chdir", G_CALLBACK(on_places_chdir), sp);
+        if (fm_config->cutdown_menus)
+            g_signal_connect_after(sp->view, "draw", G_CALLBACK(on_places_draw), sp);
         break;
     case FM_SP_DIR_TREE:
         gtk_label_set_text(GTK_LABEL(sp->menu_label), _("Directory Tree"));
