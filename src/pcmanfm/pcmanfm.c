@@ -344,6 +344,7 @@ gboolean pcmanfm_run(gint screen_num)
         else if(reconfigure)
         {
             fm_config_load_from_file (fm_config, NULL);
+            fm_app_config_fix_side_pane_mode (app_config);
             fm_desktop_reconfigure (NULL);
             fm_places_reload ();
             reconfigure = FALSE;

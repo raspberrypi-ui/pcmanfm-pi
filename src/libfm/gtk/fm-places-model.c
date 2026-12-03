@@ -1065,6 +1065,7 @@ void fm_places_model_reload (FmPlacesModel *self)
     // clear the places list store before reloading
     gtk_tree_model_foreach (GTK_TREE_MODEL (model), _clear_item, NULL);
     gtk_list_store_clear (model);
+    fm_places_model_free_separator (self);
 
     if (fm_config->places_home)
         new_path_item (model, &it, fm_path_get_home (), FM_PLACES_ID_HOME, _("Home Folder"), "user-home", job);
