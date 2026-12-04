@@ -465,6 +465,21 @@ void fm_app_config_load_from_key_file(FmAppConfig* cfg, GKeyFile* kf)
         }
         g_strfreev(tmpv);
     }
+    /* Migrate from older versions, where cutdown mode ignored side_pane_mode and
+     * used cutdown_places to choose places and tree, or tree only. Those always
+     * saved cutdown_places, and saving keeps keys it doesn't know, so its
+     * presence identifies a file from an older version. */
+    if (fm_config->cutdown_menus && g_key_file_has_key(kf, "config", "cutdown_places", NULL))
+    {
+        gboolean places = g_key_file_get_boolean(kf, "config", "cutdown_places", NULL);
+        gboolean hidden = (tmp_int & FM_SP_HIDE) != 0;
+
+        /* old cutdown_places: TRUE = places and tree, FALSE = tree only */
+        tmp_int = places ? FM_SP_HYBRID : FM_SP_DIR_TREE;
+        if (hidden)
+            tmp_int |= FM_SP_HIDE;
+        cfg->cutdown_places_migrated = TRUE;
+    }
     if (tmp_int != FM_SP_NONE)
         cfg->side_pane_mode = (FmSidePaneMode)tmp_int;
     else if (fm_config->cutdown_menus) /* not set - cutdown default is both components */
@@ -815,6 +830,9 @@ void fm_app_config_save_profile(FmAppConfig* cfg, const char* name)
 
         kf = g_key_file_new ();
         g_key_file_load_from_file (kf, path, 0, NULL);
+        /* the old key has been migrated into side_pane_mode - drop it */
+        if (cfg->cutdown_places_migrated)
+            g_key_file_remove_key (kf, "config", "cutdown_places", NULL);
 
         g_key_file_set_integer (kf, "config", "bm_open_method", cfg->bm_open_method);
         if (cfg->home_path) g_key_file_set_string (kf, "config", "home_path", cfg->home_path);
