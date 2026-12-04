@@ -402,7 +402,7 @@ void fm_app_config_fix_side_pane_mode(FmAppConfig* cfg)
     {
         /* in full mode, fix the two modes which are cutdown-only */
         if (mode == FM_SP_HYBRID || mode == FM_SP_NONE)
-        cfg->side_pane_mode = (FmSidePaneMode)(FM_SP_PLACES | hide);
+            cfg->side_pane_mode = (FmSidePaneMode)(FM_SP_PLACES | hide);
     }
 }
 

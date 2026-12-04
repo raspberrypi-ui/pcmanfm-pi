@@ -867,35 +867,9 @@ static void on_places_network_changed(FmConfig* cfg, gpointer user_data)
 static void on_places_bookmarks_changed(FmConfig* cfg, gpointer user_data)
 {
     FmPlacesModel* model = FM_PLACES_MODEL(user_data);
-    GtkTreePath* tp = gtk_tree_row_reference_get_path(model->separator);
-    GtkTreeIter it;
 
-    gtk_tree_model_get_iter(GTK_TREE_MODEL(model), &it, tp);
-    gtk_tree_path_free(tp);
-
-    if(cfg->places_bookmarks)
-    {
-        FmFileInfoJob* job = fm_file_info_job_new(NULL, FM_FILE_INFO_JOB_FOLLOW_SYMLINK);
-        add_bookmarks(model, job);
-
-        g_signal_connect(job, "finished", G_CALLBACK(on_file_info_job_finished), model);
-        model->jobs = g_slist_prepend(model->jobs, job);
-        if (!fm_job_run_async(FM_JOB(job)))
-        {
-            model->jobs = g_slist_remove(model->jobs, job);
-            g_object_unref(job);
-            g_critical("fm_job_run_async() failed for bookmark update");
-        }
-    }
-    else
-    {
-        /* remove all old bookmarks */
-        if(gtk_tree_model_iter_next(GTK_TREE_MODEL(model), &it))
-        {
-            while(gtk_list_store_remove(GTK_LIST_STORE(model), &it))
-                continue;
-        }
-    }
+    /* add_bookmarks() does nothing if bookmarks are turned off */
+    on_bookmarks_changed(model->bookmarks, model);
 }
 
 static void on_pane_icon_size_changed(FmConfig* cfg, gpointer user_data)
