@@ -997,6 +997,13 @@ static void fm_main_win_init(FmMainWin *win)
 
     /* status bar */
     win->statusbar = (GtkStatusbar*)gtk_statusbar_new();
+    if (fm_config->cutdown_menus)
+    {
+        gtk_widget_set_margin_top (GTK_WIDGET (win->statusbar), 8);
+        gtk_widget_set_margin_bottom (GTK_WIDGET (win->statusbar), 8);
+        gtk_widget_set_margin_top (gtk_statusbar_get_message_area (win->statusbar), 0);
+        gtk_widget_set_margin_bottom (gtk_statusbar_get_message_area (win->statusbar), 0);
+    }
     /* status bar column showing volume free space */
     gtk_widget_style_get(GTK_WIDGET(win->statusbar), "shadow-type", &shadow_type, NULL);
     win->vol_status = (GtkFrame*)gtk_frame_new(NULL);
