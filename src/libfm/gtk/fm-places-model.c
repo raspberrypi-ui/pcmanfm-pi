@@ -1039,6 +1039,19 @@ void fm_places_model_reload (FmPlacesModel *self)
     // clear the places list store before reloading
     gtk_tree_model_foreach (GTK_TREE_MODEL (model), _clear_item, NULL);
     gtk_list_store_clear (model);
+    fm_places_model_free_separator (self);
+    fm_places_model_free_trash (self);
+    if (self->trash_monitor)
+    {
+        g_signal_handlers_disconnect_by_func (self->trash_monitor, on_trash_changed, self);
+        g_object_unref (self->trash_monitor);
+        self->trash_monitor = NULL;
+    }
+    if (self->trash_idle_handler)
+    {
+        g_source_remove (self->trash_idle_handler);
+        self->trash_idle_handler = 0;
+    }
 
     if (fm_config->places_home)
         new_path_item (model, &it, fm_path_get_home (), FM_PLACES_ID_HOME, _("Home Folder"), "user-home", job);
@@ -1288,6 +1301,9 @@ void fm_places_model_do_init (FmPlacesModel *self)
  */
 GtkTreePath* fm_places_model_get_separator_path(FmPlacesModel* model)
 {
+    /* there is briefly no separator while the model is being reloaded */
+    if (!model->separator)
+        return NULL;
     return gtk_tree_row_reference_get_path(model->separator);
 }
 
@@ -1564,7 +1580,7 @@ static void fm_places_model_dispose(GObject *object)
 
 void fm_places_model_free_separator (FmPlacesModel *model)
 {
-    if (gtk_tree_row_reference_valid (model->separator))
+    if (model->separator)
     {
         gtk_tree_row_reference_free (model->separator);
         model->separator = NULL;
@@ -1573,7 +1589,7 @@ void fm_places_model_free_separator (FmPlacesModel *model)
 
 void fm_places_model_free_trash (FmPlacesModel *model)
 {
-    if (gtk_tree_row_reference_valid (model->trash))
+    if (model->trash)
     {
         gtk_tree_row_reference_free (model->trash);
         model->trash = NULL;
