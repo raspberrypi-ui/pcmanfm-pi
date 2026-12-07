@@ -186,7 +186,7 @@ static void fm_bookmarks_init(FmBookmarks *self)
     self->file = g_file_new_for_path(fpath);
     g_free(fpath);
     self->items = load_bookmarks(self->file);
-    if (!self->items) /* not found, use legacy file */
+    if (!self->items && !g_file_query_exists(self->file, NULL)) /* not found, use legacy file */
     {
         g_object_unref(self->file);
         fpath = get_legacy_bookmarks_file();
