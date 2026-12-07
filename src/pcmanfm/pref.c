@@ -696,6 +696,16 @@ static void on_show_status (GtkToggleButton *act, FmMainWin *win)
     gtk_widget_set_visible(GTK_WIDGET(win->statusbar), app_config->show_statusbar);
 }
 
+static void on_show_toolbar(GtkToggleButton *act, FmMainWin *win)
+{
+    gboolean active = gtk_toggle_button_get_active (act);
+
+    app_config->tb.visible = active;
+    pcmanfm_save_config(FALSE);
+
+    gtk_widget_set_visible(GTK_WIDGET(win->toolbar), active);
+}
+
 static void on_show_places (GtkToggleButton* act, FmMainWin* win)
 {
     FmTabPage* page = win->current_page;
@@ -705,25 +715,6 @@ static void on_show_places (GtkToggleButton* act, FmMainWin* win)
     fm_tab_page_set_show_places (page, active);
     gtk_widget_set_sensitive (places_box, fm_config->cutdown_places);
     pcmanfm_save_config (FALSE);
-}
-
-static void on_show_side_pane(GtkToggleButton* act, FmMainWin* win)
-{
-    gboolean active;
-
-    active = gtk_toggle_button_get_active(act);
-    if(active)
-    {
-        app_config->side_pane_mode &= ~FM_SP_HIDE;
-        gtk_widget_show_all(GTK_WIDGET(win->side_pane));
-    }
-    else
-    {
-        app_config->side_pane_mode |= FM_SP_HIDE;
-        gtk_widget_hide(GTK_WIDGET(win->side_pane));
-    }
-    /* FIXME: propagate the event to other windows? */
-    pcmanfm_save_config(FALSE);
 }
 
 static inline void update_sort_type_for_page(FmTabPage *page, FmFolderView *fv, FmSortMode mode)
@@ -1126,15 +1117,15 @@ void fm_edit_preference( GtkWindow* parent, int page )
         gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON(obj), app_config->show_statusbar);
         g_signal_connect (obj, "toggled", G_CALLBACK(on_show_status), win);
 
+        obj = gtk_builder_get_object (builder, "show_toolbar");
+        gtk_widget_set_visible (GTK_WIDGET(obj), fm_config->cutdown_menus);
+        gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON(obj), app_config->tb.visible);
+        g_signal_connect (obj, "toggled", G_CALLBACK(on_show_toolbar), win);
+
         obj = gtk_builder_get_object (builder, "show_places");
         gtk_widget_set_visible (GTK_WIDGET(obj), fm_config->cutdown_menus);
         gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON(obj), fm_config->cutdown_places);
         g_signal_connect (obj, "toggled", G_CALLBACK(on_show_places), win);
-
-        obj = gtk_builder_get_object (builder, "show_sidebar");
-        gtk_widget_set_visible (GTK_WIDGET(obj), fm_config->cutdown_menus);
-        gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON(obj), !(app_config->side_pane_mode & FM_SP_HIDE));
-        g_signal_connect (obj, "toggled", G_CALLBACK(on_show_side_pane), win);
 
         FmFolderModelCol by;
         FmSortMode mode;
