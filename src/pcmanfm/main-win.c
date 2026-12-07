@@ -2787,3 +2787,29 @@ static void on_show_status(GtkToggleAction *action, FmMainWin *win)
         pcmanfm_save_config(FALSE);
     }
 }
+
+/* show or hide one component of the side pane; hides the pane if nothing is left */
+void fm_main_win_set_side_pane_part (FmMainWin *win, FmSidePaneMode part, gboolean show)
+{
+    FmTabPage *page = win->current_page;
+    if (!page) return;
+    if (!fm_config->cutdown_menus) return;
+
+    if (show)
+    {
+        app_config->side_pane_mode &= ~FM_SP_HIDE;
+        app_config->side_pane_mode |= part;
+        gtk_widget_show_all (GTK_WIDGET (win->side_pane));
+    }
+    else
+        app_config->side_pane_mode &= ~part;
+
+    fm_side_pane_set_mode (page->side_pane, app_config->side_pane_mode & FM_SP_MODE_MASK);
+    if ((app_config->side_pane_mode & FM_SP_MODE_MASK) == FM_SP_NONE)
+    {
+        app_config->side_pane_mode |= FM_SP_HIDE;
+        gtk_widget_hide (GTK_WIDGET (win->side_pane));
+    }
+    pcmanfm_save_config (FALSE);
+}
+
