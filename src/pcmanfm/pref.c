@@ -914,7 +914,7 @@ void fm_edit_preference( GtkWindow* parent, int page )
         places_box = GTK_WIDGET(gtk_builder_get_object(builder, "vbox_places"));
         gtk_widget_show (places_box);
         if (fm_config->cutdown_menus)
-            gtk_widget_set_sensitive (GTK_WIDGET(gtk_builder_get_object(builder, "vbox_places")), app_config->side_pane_mode & FM_SP_PLACES);
+            gtk_widget_set_sensitive (places_box, app_config->side_pane_mode & FM_SP_PLACES);
 
         INIT_BOOL(builder, FmConfig, cutdown_menus, NULL);
         g_signal_connect_object (fm_config, "changed::cutdown_menus", G_CALLBACK(cutdown_changed), pref_dlg, 0);
@@ -1135,12 +1135,12 @@ void fm_edit_preference( GtkWindow* parent, int page )
 
         obj = gtk_builder_get_object (builder, "show_places");
         gtk_widget_set_visible (GTK_WIDGET(obj), fm_config->cutdown_menus);
-        gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON(obj), (app_config->side_pane_mode & FM_SP_PLACES) && !(app_config->side_pane_mode & FM_SP_HIDE));
+        gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON(obj), app_config->side_pane_mode & FM_SP_PLACES);
         g_signal_connect (obj, "toggled", G_CALLBACK(on_show_places), win);
 
         obj = gtk_builder_get_object (builder, "show_dirtree");
         gtk_widget_set_visible (GTK_WIDGET(obj), fm_config->cutdown_menus);
-        gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON(obj), (app_config->side_pane_mode & FM_SP_DIR_TREE) && !(app_config->side_pane_mode & FM_SP_HIDE));
+        gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON(obj), app_config->side_pane_mode & FM_SP_DIR_TREE);
         g_signal_connect (obj, "toggled", G_CALLBACK(on_show_dirtree), win);
 
         FmFolderModelCol by;
