@@ -1080,15 +1080,6 @@ void fm_tab_page_set_show_hidden(FmTabPage* page, gboolean show_hidden)
                   page->status_text[FM_STATUS_TEXT_NORMAL]);
 }
 
-void fm_tab_page_set_show_places (FmTabPage* page, gboolean show_places)
-{
-    fm_config->cutdown_places = show_places;
-    if (fm_config->cutdown_places)
-        fm_side_pane_set_mode (page->side_pane, FM_SP_HYBRID);
-    else
-        fm_side_pane_set_mode (page->side_pane, FM_SP_DIR_TREE);
-}
-
 FmPath* fm_tab_page_get_cwd(FmTabPage* page)
 {
     return page->folder ? fm_folder_get_path(page->folder) : NULL;
