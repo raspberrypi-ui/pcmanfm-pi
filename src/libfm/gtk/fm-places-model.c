@@ -95,6 +95,7 @@ struct _FmPlacesModel
     guint places_network_change_handler;
     guint places_unmounted_change_handler;
     guint places_volmounts_change_handler;
+    guint places_bookmarks_change_handler;
     GdkPixbuf* eject_icon;
 
     GSList* jobs;
@@ -570,6 +571,8 @@ static void on_mount_removed(GVolumeMonitor* vm, GMount* mount, gpointer user_da
 
 static void add_bookmarks(FmPlacesModel* model, FmFileInfoJob* job)
 {
+    if (!fm_config->places_bookmarks) return;
+
     FmPlacesItem* item;
     GList *bms, *l;
     FmIcon* icon = fm_icon_from_name("folder");
@@ -861,6 +864,14 @@ static void on_places_network_changed(FmConfig* cfg, gpointer user_data)
     }
 }
 
+static void on_places_bookmarks_changed(FmConfig* cfg, gpointer user_data)
+{
+    FmPlacesModel* model = FM_PLACES_MODEL(user_data);
+
+    /* add_bookmarks() does nothing if bookmarks are turned off */
+    on_bookmarks_changed(model->bookmarks, model);
+}
+
 static void on_pane_icon_size_changed(FmConfig* cfg, gpointer user_data)
 {
     FmPlacesModel* model = FM_PLACES_MODEL(user_data);
@@ -1141,6 +1152,8 @@ void fm_places_model_do_init (FmPlacesModel *self)
                                              G_CALLBACK(on_places_unmounted_changed), self);
     self->places_volmounts_change_handler = g_signal_connect(fm_config, "changed::places_volmounts",
                                              G_CALLBACK(on_places_volmounts_changed), self);
+    self->places_bookmarks_change_handler = g_signal_connect(fm_config, "changed::places_bookmarks",
+                                             G_CALLBACK(on_places_bookmarks_changed), self);
 
     self->pane_icon_size_change_handler = g_signal_connect(fm_config, "changed::pane_icon_size",
                                              G_CALLBACK(on_pane_icon_size_changed), self);
@@ -1498,6 +1511,11 @@ static void fm_places_model_dispose(GObject *object)
     {
         g_signal_handler_disconnect(fm_config, self->places_volmounts_change_handler);
         self->places_volmounts_change_handler = 0;
+    }
+    if(self->places_bookmarks_change_handler)
+    {
+        g_signal_handler_disconnect(fm_config, self->places_bookmarks_change_handler);
+        self->places_bookmarks_change_handler = 0;
     }
     if(self->pane_icon_size_change_handler)
     {
