@@ -231,6 +231,7 @@ static const char main_menu_cutdown_xml[] =
     "<separator/>"
     "<menuitem action='Term'/>"
     "<menuitem action='Launch'/>"
+    "<menuitem action='AddBookmarkC'/>"
     /* "<menuitem action='AsRoot'/>" */
   "</menu>"
 "</menubar>"
@@ -319,6 +320,7 @@ static GtkActionEntry main_win_actions[]=
         {"Go", GTK_STOCK_JUMP_TO, NULL, NULL, N_("Go to the path in the location bar"), G_CALLBACK(on_go)},
     {"BookmarksMenu", NULL, N_("_Bookmarks"), NULL, NULL, NULL},
         {"AddBookmark", GTK_STOCK_ADD, N_("_Add to Bookmarks..."), "<Ctrl>D", N_("Add current folder to bookmarks list"), G_CALLBACK(on_add_bookmark)},
+        {"AddBookmarkC", GTK_STOCK_ADD, N_("_Add to Bookmarks..."), "<Ctrl>B", N_("Add current folder to bookmarks list"), G_CALLBACK(on_add_bookmark)},
     {"ToolMenu", NULL, N_("Too_ls"), NULL, NULL, NULL},
         {"Term", "utilities-terminal", N_("Open Current Folder in _Terminal"), "F4", NULL, G_CALLBACK(on_open_in_terminal)},
         {"Search", GTK_STOCK_FIND, N_("Fin_d Files..."), "<Ctrl><Shift>F", N_("Open search dialog"), G_CALLBACK(on_search)},
