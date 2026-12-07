@@ -93,6 +93,9 @@ static void on_save_per_folder(GtkToggleAction* act, FmMainWin* win);
 static void on_show_side_pane(GtkToggleAction* act, FmMainWin* win);
 static void on_dual_pane(GtkToggleAction* act, FmMainWin* win);
 static void on_show_toolbar(GtkToggleAction *action, FmMainWin *win);
+static void on_show_places (GtkAction* act, FmMainWin* win);
+static void on_show_dirtree (GtkAction* act, FmMainWin* win);
+static void on_show_status_c (GtkAction* act, FmMainWin* win);
 static void on_toolbar_new_win(GtkToggleAction *act, FmMainWin *win);
 static void on_toolbar_new_tab(GtkToggleAction *act, FmMainWin *win);
 static void on_toolbar_nav(GtkToggleAction *act, FmMainWin *win);
@@ -2817,3 +2820,28 @@ void fm_main_win_set_side_pane_part (FmMainWin *win, FmSidePaneMode part, gboole
     pcmanfm_save_config (FALSE);
 }
 
+static void toggle_side_pane_part (FmMainWin *win, FmSidePaneMode part)
+{
+    gboolean shown;
+    if (!win->current_page) return;
+    shown = gtk_widget_get_visible (GTK_WIDGET (win->side_pane))
+            && (fm_side_pane_get_mode (win->current_page->side_pane) & part);
+    fm_main_win_set_side_pane_part (win, part, !shown);
+}
+
+static void on_show_places (GtkAction *act, FmMainWin *win)
+{
+    toggle_side_pane_part (win, FM_SP_PLACES);
+}
+
+static void on_show_dirtree (GtkAction *act, FmMainWin *win)
+{
+    toggle_side_pane_part (win, FM_SP_DIR_TREE);
+}
+
+static void on_show_status_c (GtkAction *act, FmMainWin *win)
+{
+    app_config->show_statusbar = !app_config->show_statusbar;
+    fm_config_emit_changed (fm_config, "statusbar");
+    pcmanfm_save_config (FALSE);
+}

@@ -249,7 +249,10 @@ static const char main_menu_cutdown_xml[] =
 "<accelerator action='Next2'/>"
 "<accelerator action='Reload2'/>"
 "<accelerator action='SizeBigger2'/>"
-"<accelerator action='SizeSmaller2'/>";
+"<accelerator action='SizeSmaller2'/>"
+"<accelerator action='ShowPlaces'/>"
+"<accelerator action='ShowDirTree'/>"
+"<accelerator action='ShowStatusC'/>";
 
 
 /* For actions that are bounced to FmFolderView - check accels for accordance */
@@ -329,6 +332,9 @@ static GtkActionEntry main_win_actions[]=
     {"SizeBigger2", NULL, NULL, "<Ctrl>equal", NULL, G_CALLBACK(on_size_increment)},
     {"SizeSmaller2", NULL, NULL, "<Ctrl>minus", NULL, G_CALLBACK(on_size_decrement)},
     {"NewCut", NULL, N_("_New Window"), "<Ctrl>N", N_("Open new file manager window"), G_CALLBACK(on_new_win)},
+    {"ShowPlaces", NULL, NULL, "<Ctrl>P", NULL, G_CALLBACK(on_show_places)},
+    {"ShowDirTree", NULL, NULL, "<Ctrl>D", NULL, G_CALLBACK(on_show_dirtree)},
+    {"ShowStatusC", NULL, NULL, "<Ctrl>S", NULL, G_CALLBACK(on_show_status_c)},
 };
 
 /* main_win_toggle_actions+main_win_mode_actions - see 'ViewMenu' for mnemonics */
