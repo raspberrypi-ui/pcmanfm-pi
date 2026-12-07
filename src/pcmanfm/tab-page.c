@@ -865,13 +865,7 @@ static void fm_tab_page_init(FmTabPage *page)
     FmSidePaneMode mode = app_config->side_pane_mode;
 
     page->side_pane = fm_side_pane_new();
-    if (!fm_config->cutdown_menus)
     fm_side_pane_set_mode(page->side_pane, (mode & FM_SP_MODE_MASK));
-    else
-    {
-        if (fm_config->cutdown_places) fm_side_pane_set_mode(page->side_pane, FM_SP_HYBRID);
-        else fm_side_pane_set_mode(page->side_pane, FM_SP_DIR_TREE);
-    }
     fm_side_pane_set_popup_updater(page->side_pane, _update_sidepane_popup, page);
     if (app_config->home_path && app_config->home_path[0])
         fm_side_pane_set_home_dir(page->side_pane, app_config->home_path);

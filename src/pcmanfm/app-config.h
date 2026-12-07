@@ -125,6 +125,7 @@ struct _FmAppConfig
     gboolean pathbar_mode_buttons;
 
     FmSidePaneMode side_pane_mode;
+    gboolean cutdown_places_migrated; /* old cutdown_places key used - remove it on save */
 
     /* default values for folder views */
     guint view_mode;
