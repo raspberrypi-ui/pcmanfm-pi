@@ -45,6 +45,7 @@ static GtkWindow* pref_dlg = NULL;
 static GtkNotebook* notebook = NULL;
 static GObject *b_objects[2];
 static GtkWidget *places_box;
+static GtkToggleButton *statusbar_btn, *toolbar_btn, *places_btn, *dirtree_btn;
 /*
 static GtkWidget* icon_size_combo[3] = {0};
 static GtkWidget* bookmark_combo = NULL
@@ -709,17 +710,12 @@ static void on_show_toolbar(GtkToggleButton *act, FmMainWin *win)
 
 static void on_show_places (GtkToggleButton* act, FmMainWin* win)
 {
-    gboolean active = gtk_toggle_button_get_active (act);
-
-    fm_main_win_set_side_pane_part (FM_SP_PLACES, active);
-    gtk_widget_set_sensitive (places_box, active);
+    fm_main_win_set_side_pane_part (FM_SP_PLACES, gtk_toggle_button_get_active (act));
 }
 
 static void on_show_dirtree (GtkToggleButton* act, FmMainWin* win)
 {
-    gboolean active = gtk_toggle_button_get_active (act);
-
-    fm_main_win_set_side_pane_part (FM_SP_DIR_TREE, active);
+    fm_main_win_set_side_pane_part (FM_SP_DIR_TREE, gtk_toggle_button_get_active (act));
 }
 
 static inline void update_sort_type_for_page(FmTabPage *page, FmFolderView *fv, FmSortMode mode)
@@ -779,6 +775,17 @@ static void on_sort_ignore_case(GtkToggleButton* act, FmMainWin* win)
         fm_folder_model_set_sort(model, -1, mode);
         update_sort_type_for_page(win->current_page, fv, mode);
     }
+}
+
+/* keep the cutdown window checkboxes in step with changes made elsewhere, such
+ * as by accelerators; their toggled handlers do nothing if the value is unchanged */
+static void on_window_config_changed (FmConfig *cfg, gpointer unused)
+{
+    gtk_toggle_button_set_active (statusbar_btn, app_config->show_statusbar);
+    gtk_toggle_button_set_active (toolbar_btn, app_config->tb.visible);
+    gtk_toggle_button_set_active (places_btn, app_config->side_pane_mode & FM_SP_PLACES);
+    gtk_toggle_button_set_active (dirtree_btn, app_config->side_pane_mode & FM_SP_DIR_TREE);
+    gtk_widget_set_sensitive (places_box, app_config->side_pane_mode & FM_SP_PLACES);
 }
 
 static void cutdown_changed (FmConfig *conf, gpointer user_data)
@@ -1124,24 +1131,32 @@ void fm_edit_preference( GtkWindow* parent, int page )
 
         // new preferences
         obj = gtk_builder_get_object (builder, "show_statusbar");
+        statusbar_btn = GTK_TOGGLE_BUTTON (obj);
         gtk_widget_set_visible (GTK_WIDGET(obj), fm_config->cutdown_menus);
         gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON(obj), app_config->show_statusbar);
         g_signal_connect (obj, "toggled", G_CALLBACK(on_show_status), win);
 
         obj = gtk_builder_get_object (builder, "show_toolbar");
+        toolbar_btn = GTK_TOGGLE_BUTTON (obj);
         gtk_widget_set_visible (GTK_WIDGET(obj), fm_config->cutdown_menus);
         gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON(obj), app_config->tb.visible);
         g_signal_connect (obj, "toggled", G_CALLBACK(on_show_toolbar), win);
 
         obj = gtk_builder_get_object (builder, "show_places");
+        places_btn = GTK_TOGGLE_BUTTON (obj);
         gtk_widget_set_visible (GTK_WIDGET(obj), fm_config->cutdown_menus);
         gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON(obj), app_config->side_pane_mode & FM_SP_PLACES);
         g_signal_connect (obj, "toggled", G_CALLBACK(on_show_places), win);
 
         obj = gtk_builder_get_object (builder, "show_dirtree");
+        dirtree_btn = GTK_TOGGLE_BUTTON (obj);
         gtk_widget_set_visible (GTK_WIDGET(obj), fm_config->cutdown_menus);
         gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON(obj), app_config->side_pane_mode & FM_SP_DIR_TREE);
         g_signal_connect (obj, "toggled", G_CALLBACK(on_show_dirtree), win);
+
+        g_signal_connect_object (app_config, "changed::statusbar", G_CALLBACK (on_window_config_changed), pref_dlg, 0);
+        g_signal_connect_object (app_config, "changed::toolsbar", G_CALLBACK (on_window_config_changed), pref_dlg, 0);
+        g_signal_connect_object (app_config, "changed::side_pane_mode", G_CALLBACK (on_window_config_changed), pref_dlg, 0);
 
         FmFolderModelCol by;
         FmSortMode mode;
@@ -1168,7 +1183,10 @@ void fm_edit_preference( GtkWindow* parent, int page )
         pcmanfm_ref();
         g_signal_connect(pref_dlg, "destroy", G_CALLBACK(pcmanfm_unref), NULL);
         if(parent)
+        {
             gtk_window_set_transient_for(pref_dlg, parent);
+            gtk_window_set_modal(pref_dlg, TRUE);
+        }
     }
     if(page < 0 || page >= gtk_notebook_get_n_pages(notebook))
         page = 0;
