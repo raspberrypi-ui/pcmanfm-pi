@@ -244,6 +244,16 @@ static gboolean get_bookmark_drag_dest(FmPlacesView* view, GtkTreePath** tp, Gtk
     return ret;
 }
 
+static gboolean path_is_separator(FmPlacesModel* model, GtkTreePath* tp)
+{
+    if (!tp) return FALSE;
+    GtkTreePath* sep = fm_places_model_get_separator_path(model);
+    if (!sep) return FALSE;
+    gboolean ret = gtk_tree_path_compare(tp, sep) == 0;
+    gtk_tree_path_free(sep);
+    return ret;
+}
+
 static gboolean on_drag_motion (GtkWidget *dest_widget,
                     GdkDragContext *drag_context, gint x, gint y, guint time)
 {
@@ -251,7 +261,7 @@ static gboolean on_drag_motion (GtkWidget *dest_widget,
     FmPlacesModel *model = FM_PLACES_MODEL (gtk_tree_view_get_model (GTK_TREE_VIEW (view)));
     /* fm_drag_context_has_target_name(drag_context, "GTK_TREE_MODEL_ROW"); */
     GdkAtom target;
-    GtkTreeViewDropPosition pos;
+    GtkTreeViewDropPosition pos = GTK_TREE_VIEW_DROP_AFTER;
     GtkTreePath* tp = NULL;
     gboolean ret = FALSE;
     GdkDragAction action = 0;
@@ -272,8 +282,9 @@ static gboolean on_drag_motion (GtkWidget *dest_widget,
     /* try FmDndDest */
     else if(fm_dnd_dest_is_target_supported(view->dnd_dest, target))
     {
+        gboolean on_sep = path_is_separator(model, tp);
         /* the user is dragging files. get FmFileInfo of drop site. */
-        if(pos == GTK_TREE_VIEW_DROP_INTO_OR_BEFORE || pos == GTK_TREE_VIEW_DROP_INTO_OR_AFTER) /* drag into items */
+        if((pos == GTK_TREE_VIEW_DROP_INTO_OR_BEFORE || pos == GTK_TREE_VIEW_DROP_INTO_OR_AFTER) && !on_sep) /* drag into items */
         {
             FmPlacesItem* item = NULL;
             GtkTreeIter it;
@@ -294,6 +305,13 @@ static gboolean on_drag_motion (GtkWidget *dest_widget,
             fm_dnd_dest_get_default_action(view->dnd_dest, drag_context, target);
             if(!gtk_drag_get_source_widget(drag_context))
                 action = 0; /* an other application can't link */
+            else if(!fm_config->places_bookmarks)
+                action = 0; /* bookmarks are not shown */
+            else if(on_sep)
+            {
+                pos = GTK_TREE_VIEW_DROP_AFTER;
+                action = GDK_ACTION_LINK;
+            }
             else if( (!tp || fm_places_model_path_is_bookmark(model, tp))
                && get_bookmark_drag_dest(view, &tp, &pos)) /* tp is after separator */
                 action = GDK_ACTION_LINK;
@@ -413,10 +431,10 @@ static gboolean on_dnd_dest_files_dropped(FmDndDest* dd, int x, int y,
     dest = fm_dnd_dest_get_dest_path(dd);
     /* g_debug("action= %d, %d files-dropped!, dest=%p info_type: %d", action, fm_path_list_get_length(files), dest, info_type); */
 
-    if(!dest && action == GDK_ACTION_LINK) /* add bookmarks */
+    if(!dest) /* add bookmarks */
     {
         GtkTreePath* tp;
-        GtkTreeViewDropPosition pos;
+        GtkTreeViewDropPosition pos = GTK_TREE_VIEW_DROP_AFTER;
         gtk_tree_view_get_dest_row_at_pos(GTK_TREE_VIEW(view), x, y, &tp, &pos);
 
         if(get_bookmark_drag_dest(view, &tp, &pos))
