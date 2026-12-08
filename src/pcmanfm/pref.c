@@ -422,6 +422,23 @@ static gboolean on_key_press(GtkWidget* w, GdkEventKey* evt, GtkNotebook *notebo
             return TRUE;
         }
     }
+    else if (modifier == GDK_CONTROL_MASK && fm_config->cutdown_menus)
+    {
+        /* same accelerators as the cutdown main window; flipping the checkbox
+         * runs its toggled handler, which updates the config and the windows */
+        GtkToggleButton *btn;
+
+        switch (gdk_keyval_to_lower (evt->keyval))
+        {
+            case GDK_KEY_p: btn = places_btn; break;
+            case GDK_KEY_d: btn = dirtree_btn; break;
+            case GDK_KEY_s: btn = statusbar_btn; break;
+            case GDK_KEY_l: btn = toolbar_btn; break;
+            default: return FALSE;
+        }
+        gtk_toggle_button_set_active (btn, !gtk_toggle_button_get_active (btn));
+        return TRUE;
+    }
     return FALSE;
 }
 

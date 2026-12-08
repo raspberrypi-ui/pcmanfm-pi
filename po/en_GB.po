@@ -350,13 +350,19 @@ msgstr "Display simplified _user interface and menus"
 msgid "Show sidebar"
 msgstr "Show sidebar"
 
+msgid "Show toolbar"
+msgstr "Show toolbar (ctrl-L to toggle)"
+
+msgid "Show directory tree in sidebar"
+msgstr "Show directory tree in sidebar (ctrl-D to toggle)"
+
 #: ../data/ui/pref.glade.h:49
 msgid "Show places in sidebar"
-msgstr "Show places in sidebar"
+msgstr "Show places in sidebar (ctrl-P to toggle)"
 
 #: ../data/ui/pref.glade.h:50
 msgid "Show status bar"
-msgstr "Show status bar"
+msgstr "Show status bar (ctrl-S to toggle)"
 
 #: ../data/ui/pref.glade.h:51
 msgid "<b>Directories Tree</b>"
