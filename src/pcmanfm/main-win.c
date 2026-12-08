@@ -93,6 +93,7 @@ static void on_save_per_folder(GtkToggleAction* act, FmMainWin* win);
 static void on_show_side_pane(GtkToggleAction* act, FmMainWin* win);
 static void on_dual_pane(GtkToggleAction* act, FmMainWin* win);
 static void on_show_toolbar(GtkToggleAction *action, FmMainWin *win);
+static void on_show_toolbar_c (GtkAction* act, FmMainWin* win);
 static void on_show_places (GtkAction* act, FmMainWin* win);
 static void on_show_dirtree (GtkAction* act, FmMainWin* win);
 static void on_show_status_c (GtkAction* act, FmMainWin* win);
@@ -659,9 +660,10 @@ static void on_toolsbar_changed(FmAppConfig *cfg, FmMainWin *win)
 
     if (win->in_update)
         return;
-    win->in_update = TRUE; /* avoid recursion */
     active = cfg->tb.visible;
     gtk_widget_set_visible(GTK_WIDGET(win->toolbar), active);
+    if (fm_config->cutdown_menus) return;
+    win->in_update = TRUE; /* avoid recursion */
     act = gtk_ui_manager_get_action(win->ui, "/menubar/ViewMenu/Toolbar/ToolbarNewWin");
     gtk_action_set_sensitive(act, active);
     if (gtk_toggle_action_get_active(GTK_TOGGLE_ACTION(act)) != app_config->tb.new_win)
@@ -2871,3 +2873,11 @@ static void on_show_status_c (GtkAction *act, FmMainWin *win)
     fm_config_emit_changed (fm_config, "statusbar");
     pcmanfm_save_config (FALSE);
 }
+
+static void on_show_toolbar_c (GtkAction *act, FmMainWin *win)
+{
+    app_config->tb.visible = !app_config->tb.visible;
+    fm_config_emit_changed(fm_config, "toolsbar");
+    pcmanfm_save_config(FALSE);
+}
+

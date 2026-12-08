@@ -253,7 +253,8 @@ static const char main_menu_cutdown_xml[] =
 "<accelerator action='SizeSmaller2'/>"
 "<accelerator action='ShowPlaces'/>"
 "<accelerator action='ShowDirTree'/>"
-"<accelerator action='ShowStatusC'/>";
+"<accelerator action='ShowStatusC'/>"
+"<accelerator action='ShowToolbarC'/>";
 
 
 /* For actions that are bounced to FmFolderView - check accels for accordance */
@@ -337,6 +338,7 @@ static GtkActionEntry main_win_actions[]=
     {"ShowPlaces", NULL, NULL, "<Ctrl>P", NULL, G_CALLBACK(on_show_places)},
     {"ShowDirTree", NULL, NULL, "<Ctrl>D", NULL, G_CALLBACK(on_show_dirtree)},
     {"ShowStatusC", NULL, NULL, "<Ctrl>S", NULL, G_CALLBACK(on_show_status_c)},
+    {"ShowToolbarC", NULL, NULL, "<Ctrl>L", NULL, G_CALLBACK(on_show_toolbar_c)},
 };
 
 /* main_win_toggle_actions+main_win_mode_actions - see 'ViewMenu' for mnemonics */
