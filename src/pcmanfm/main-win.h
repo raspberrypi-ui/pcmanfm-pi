@@ -90,7 +90,7 @@ FmMainWin* fm_main_win_add_win(FmMainWin* win, FmPath* path);
 
 FmMainWin* fm_main_win_get_last_active(void);
 void fm_main_win_open_in_last_active(FmPath* path);
-void fm_main_win_set_side_pane_part(FmMainWin *win, FmSidePaneMode part, gboolean show);
+void fm_main_win_set_side_pane_part(FmSidePaneMode part, gboolean show);
 
 G_END_DECLS
 

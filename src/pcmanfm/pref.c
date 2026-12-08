@@ -693,25 +693,25 @@ static void on_show_status (GtkToggleButton *act, FmMainWin *win)
         fm_config_emit_changed(fm_config, "statusbar");
         pcmanfm_save_config(FALSE);
     }
-    gtk_widget_set_visible(GTK_WIDGET(win->statusbar), app_config->show_statusbar);
-    gtk_widget_set_visible(GTK_WIDGET(win->statussep), app_config->show_statusbar);
 }
 
 static void on_show_toolbar(GtkToggleButton *act, FmMainWin *win)
 {
     gboolean active = gtk_toggle_button_get_active (act);
 
-    app_config->tb.visible = active;
-    pcmanfm_save_config(FALSE);
-
-    gtk_widget_set_visible(GTK_WIDGET(win->toolbar), active);
+    if (app_config->tb.visible != active)
+    {
+        app_config->tb.visible = active;
+        fm_config_emit_changed (fm_config, "toolsbar");
+        pcmanfm_save_config (FALSE);
+    }
 }
 
 static void on_show_places (GtkToggleButton* act, FmMainWin* win)
 {
     gboolean active = gtk_toggle_button_get_active (act);
 
-    fm_main_win_set_side_pane_part (win, FM_SP_PLACES, active);
+    fm_main_win_set_side_pane_part (FM_SP_PLACES, active);
     gtk_widget_set_sensitive (places_box, active);
 }
 
@@ -719,7 +719,7 @@ static void on_show_dirtree (GtkToggleButton* act, FmMainWin* win)
 {
     gboolean active = gtk_toggle_button_get_active (act);
 
-    fm_main_win_set_side_pane_part (win, FM_SP_DIR_TREE, active);
+    fm_main_win_set_side_pane_part (FM_SP_DIR_TREE, active);
 }
 
 static inline void update_sort_type_for_page(FmTabPage *page, FmFolderView *fv, FmSortMode mode)

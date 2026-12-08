@@ -662,9 +662,9 @@ static void on_toolsbar_changed(FmAppConfig *cfg, FmMainWin *win)
         return;
     active = cfg->tb.visible;
     gtk_widget_set_visible(GTK_WIDGET(win->toolbar), active);
-    if (fm_config->cutdown_menus) return;
-    win->in_update = TRUE; /* avoid recursion */
     act = gtk_ui_manager_get_action(win->ui, "/menubar/ViewMenu/Toolbar/ToolbarNewWin");
+    if (!act) return; /* window was built with cutdown menus */
+    win->in_update = TRUE; /* avoid recursion */
     gtk_action_set_sensitive(act, active);
     if (gtk_toggle_action_get_active(GTK_TOGGLE_ACTION(act)) != app_config->tb.new_win)
         gtk_toggle_action_set_active(GTK_TOGGLE_ACTION(act), app_config->tb.new_win);
@@ -707,6 +707,24 @@ static void on_statusbar_changed(FmAppConfig *cfg, FmMainWin *win)
     gtk_widget_set_visible(GTK_WIDGET(win->statusbar), cfg->show_statusbar);
     gtk_widget_set_visible(GTK_WIDGET(win->statussep), cfg->show_statusbar);
     update_statusbar(win);
+}
+
+/* make the current tab's side pane match the configuration */
+static void apply_side_pane_mode(FmMainWin *win)
+{
+    if (!win->side_pane) return;
+    if (app_config->side_pane_mode & FM_SP_HIDE)
+        gtk_widget_hide(GTK_WIDGET(win->side_pane));
+    else
+    {
+        fm_side_pane_set_mode(win->side_pane, app_config->side_pane_mode & FM_SP_MODE_MASK);
+        gtk_widget_show_all(GTK_WIDGET(win->side_pane));
+    }
+}
+
+static void on_side_pane_mode_config_changed(FmAppConfig *cfg, FmMainWin *win)
+{
+    if (fm_config->cutdown_menus) apply_side_pane_mode(win);
 }
 
 static gboolean settings_hack_done = FALSE;
@@ -1019,6 +1037,8 @@ static void fm_main_win_init(FmMainWin *win)
     win->statusbar_ctx2 = gtk_statusbar_get_context_id(win->statusbar, "status2");
     g_signal_connect(app_config, "changed::statusbar",
                      G_CALLBACK(on_statusbar_changed), win);
+    g_signal_connect(app_config, "changed::side_pane_mode",
+                     G_CALLBACK(on_side_pane_mode_config_changed), win);
 
     g_object_unref(act_grp);
     win->ui = ui;
@@ -1075,6 +1095,7 @@ static void fm_main_win_destroy(GtkWidget *object)
         g_signal_handlers_disconnect_by_func(win->notebook, on_notebook_page_removed, win);
         g_signal_handlers_disconnect_by_func(app_config, on_toolsbar_changed, win);
         g_signal_handlers_disconnect_by_func(app_config, on_statusbar_changed, win);
+        g_signal_handlers_disconnect_by_func(app_config, on_side_pane_mode_config_changed, win);
         g_signal_handlers_disconnect_by_func(app_config, on_always_show_tabs_changed, win);
 
         gtk_window_group_remove_window(win->win_group, GTK_WINDOW(win));
@@ -2403,16 +2424,7 @@ static void on_notebook_switch_page(GtkNotebook* nb, gpointer* new_page, guint n
     on_folder_view_filter_changed(win->folder_view, win);
 
     /* update side pane state */
-    if(app_config->side_pane_mode & FM_SP_HIDE) /* hidden */
-    {
-        gtk_widget_hide(GTK_WIDGET(win->side_pane));
-    }
-    else
-    {
-        fm_side_pane_set_mode(win->side_pane,
-                              (app_config->side_pane_mode & FM_SP_MODE_MASK));
-        gtk_widget_show_all(GTK_WIDGET(win->side_pane));
-    }
+    apply_side_pane_mode(win);
 
     fm_path_entry_set_path(win->location, fm_tab_page_get_cwd(page));
     fm_path_bar_set_path(win->path_bar, fm_tab_page_get_cwd(page));
@@ -2824,47 +2836,37 @@ static void on_show_status(GtkToggleAction *action, FmMainWin *win)
 }
 
 /* show or hide one component of the side pane; hides the pane if nothing is left */
-void fm_main_win_set_side_pane_part (FmMainWin *win, FmSidePaneMode part, gboolean show)
+void fm_main_win_set_side_pane_part (FmSidePaneMode part, gboolean show)
 {
-    FmTabPage *page = win->current_page;
-    if (!page) return;
     if (!fm_config->cutdown_menus) return;
 
+    FmSidePaneMode mode = app_config->side_pane_mode;
     if (show)
     {
-        app_config->side_pane_mode &= ~FM_SP_HIDE;
-        app_config->side_pane_mode |= part;
-        gtk_widget_show_all (GTK_WIDGET (win->side_pane));
+        mode &= ~FM_SP_HIDE;
+        mode |= part;
     }
     else
-        app_config->side_pane_mode &= ~part;
-
-    fm_side_pane_set_mode (page->side_pane, app_config->side_pane_mode & FM_SP_MODE_MASK);
-    if ((app_config->side_pane_mode & FM_SP_MODE_MASK) == FM_SP_NONE)
     {
-        app_config->side_pane_mode |= FM_SP_HIDE;
-        gtk_widget_hide (GTK_WIDGET (win->side_pane));
+        mode &= ~part;
+        if ((mode & FM_SP_MODE_MASK) == FM_SP_NONE)
+            mode |= FM_SP_HIDE;
     }
-    pcmanfm_save_config (FALSE);
-}
+    if (mode == app_config->side_pane_mode) return;
 
-static void toggle_side_pane_part (FmMainWin *win, FmSidePaneMode part)
-{
-    gboolean shown;
-    if (!win->current_page) return;
-    shown = gtk_widget_get_visible (GTK_WIDGET (win->side_pane))
-            && (fm_side_pane_get_mode (win->current_page->side_pane) & part);
-    fm_main_win_set_side_pane_part (win, part, !shown);
+    app_config->side_pane_mode = mode;
+    fm_config_emit_changed (fm_config, "side_pane_mode");
+    pcmanfm_save_config (FALSE);
 }
 
 static void on_show_places (GtkAction *act, FmMainWin *win)
 {
-    toggle_side_pane_part (win, FM_SP_PLACES);
+    fm_main_win_set_side_pane_part (FM_SP_PLACES, !(app_config->side_pane_mode & FM_SP_PLACES));
 }
 
 static void on_show_dirtree (GtkAction *act, FmMainWin *win)
 {
-    toggle_side_pane_part (win, FM_SP_DIR_TREE);
+    fm_main_win_set_side_pane_part (FM_SP_DIR_TREE, !(app_config->side_pane_mode & FM_SP_DIR_TREE));
 }
 
 static void on_show_status_c (GtkAction *act, FmMainWin *win)
